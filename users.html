@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}User Management — Human Health Care System{% endblock %}
+{% block page_title %}<i class="fas fa-users-cog me-2 text-primary"></i>User Management{% endblock %}
+
+{% block content %}
+<div class="alert alert-info mb-3" style="border-radius:10px;font-size:.86rem">
+  <i class="fas fa-user-plus me-2"></i> New users can self-register via the 
+  <a href="{{ url_for('manage_registrations') }}">Registration Requests</a> page. Pending registrations require admin approval.
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-header bg-white py-3">
+        <h6 class="mb-0"><i class="fas fa-user-plus me-2 text-success"></i>Add New User</h6>
+      </div>
+      <div class="card-body">
+        <form method="POST">
+          <input type="hidden" name="action" value="add_user"/>
+          <div class="mb-3">
+            <label class="form-label">Full Name</label>
+            <input type="text" name="full_name" class="form-control" required placeholder="Dr. John Doe"/>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Username</label>
+            <input type="text" name="username" class="form-control" required placeholder="johndoe"/>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Password</label>
+            <input type="password" name="password" class="form-control" required placeholder="Min 6 characters"/>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Role</label>
+            <select name="role" class="form-select">
+              <option value="doctor">Doctor</option>
+              <option value="nurse">Nurse</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-primary w-100">
+            <i class="fas fa-plus me-1"></i>Create User
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-header bg-white py-3">
+        <h6 class="mb-0"><i class="fas fa-list me-2"></i>System Users
+          <span class="badge bg-primary ms-2">{{ users|length }}</span>
+        </h6>
+      </div>
+      <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+          <thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Created</th><th>Action</th></tr></thead>
+          <tbody>
+          {% for u in users %}
+          <tr>
+            <td><strong>{{ u.full_name }}</strong></td>
+            <td><code>{{ u.username }}</code></td>
+            <td>
+              <span class="badge {% if u.role=='admin' %}bg-danger{% elif u.role=='doctor' %}bg-primary{% else %}bg-secondary{% endif %}">
+                {{ u.role|title }}
+              </span>
+            </td>
+            <td style="font-size:.82rem">{{ u.created_at[:10] if u.created_at else '' }}</td>
+            <td>
+              {% if u.id != session.user_id %}
+              <form method="POST" onsubmit="return confirm('Delete user {{ u.username }}?')">
+                <input type="hidden" name="action" value="delete_user"/>
+                <input type="hidden" name="user_id" value="{{ u.id }}"/>
+                <button type="submit" class="btn btn-sm btn-outline-danger" style="font-size:.75rem">
+                  <i class="fas fa-trash"></i>
+                </button>
+              </form>
+              {% else %}
+              <span class="badge bg-light text-muted">You</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block full_page %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Login — Human Health Care System</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet"/>
+  <style>
+    body { min-height:100vh; background:linear-gradient(135deg,#0f172a 0%,#1e3a5f 45%,#0d6efd 100%); display:flex; align-items:center; justify-content:center; font-family:'Segoe UI',sans-serif; }
+    .login-wrap { width:100%; max-width:420px; padding:16px; }
+    .login-card { background:#fff; border-radius:18px; box-shadow:0 24px 64px rgba(0,0,0,.35); padding:38px 36px; }
+    .logo { width:60px; height:60px; background:linear-gradient(135deg,#0d6efd,#0dcaf0); border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:1.6rem; color:#fff; margin:0 auto 14px; }
+    .title { font-size:1.4rem; font-weight:700; color:#0f172a; text-align:center; margin-bottom:2px; }
+    .subtitle { color:#64748b; text-align:center; font-size:.83rem; margin-bottom:26px; }
+    .form-control { border-radius:9px; border:1.5px solid #e2e8f0; padding:10px 13px; font-size:.88rem; }
+    .form-control:focus { border-color:#0d6efd; box-shadow:0 0 0 3px rgba(13,110,253,.12); }
+    .input-group-text { border-radius:9px 0 0 9px!important; border:1.5px solid #e2e8f0; border-right:none; background:#f8fafc; color:#0d6efd; }
+    .input-group .form-control { border-radius:0 9px 9px 0!important; border-left:none; }
+    .btn-login { background:linear-gradient(135deg,#0d6efd,#0a58ca); border:none; border-radius:9px; padding:11px; font-size:.95rem; font-weight:600; color:#fff; width:100%; transition:.2s; }
+    .btn-login:hover { transform:translateY(-1px); box-shadow:0 6px 18px rgba(13,110,253,.4); color:#fff; }
+    .divider { text-align:center; color:#94a3b8; font-size:.8rem; margin:18px 0; position:relative; }
+    .divider::before,.divider::after { content:''; position:absolute; top:50%; width:42%; height:1px; background:#e2e8f0; }
+    .divider::before { left:0; } .divider::after { right:0; }
+    .btn-register { border:1.5px solid #0d6efd; border-radius:9px; padding:10px; font-size:.88rem; font-weight:600; color:#0d6efd; width:100%; background:transparent; transition:.2s; text-decoration:none; display:block; text-align:center; }
+    .btn-register:hover { background:#0d6efd; color:#fff; }
+    .footer-note { text-align:center; font-size:.73rem; color:#94a3b8; margin-top:20px; }
+  </style>
+</head>
+<body>
+<div class="login-wrap">
+  <div class="login-card">
+    <div class="logo"><i class="fas fa-heartbeat"></i></div>
+    <div class="title">Human Health Care System</div>
+    <div class="subtitle">Intelligent Healthcare Management Platform</div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in messages %}
+        <div class="alert alert-{{ 'danger' if cat=='error' else cat }} alert-dismissible fade show" style="border-radius:9px;font-size:.86rem;margin-bottom:16px">
+          <i class="fas fa-exclamation-circle me-2"></i>{{ msg }}
+          <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert"></button>
+        </div>
+      {% endfor %}
+    {% endwith %}
+
+    <form method="POST" action="{{ url_for('login') }}">
+      <div class="mb-3">
+        <label class="form-label fw-semibold" style="font-size:.81rem;color:#374151">Username</label>
+        <div class="input-group">
+          <span class="input-group-text"><i class="fas fa-user"></i></span>
+          <input type="text" name="username" class="form-control" placeholder="Enter your username" required autofocus/>
+        </div>
+      </div>
+      <div class="mb-4">
+        <label class="form-label fw-semibold" style="font-size:.81rem;color:#374151">Password</label>
+        <div class="input-group">
+          <span class="input-group-text"><i class="fas fa-lock"></i></span>
+          <input type="password" name="password" id="passField" class="form-control" placeholder="Enter your password" required/>
+          <button class="btn btn-outline-secondary" type="button" onclick="togglePass()" style="border-radius:0 9px 9px 0;border:1.5px solid #e2e8f0;border-left:none;padding:0 12px">
+            <i class="fas fa-eye" id="eyeIcon"></i>
+          </button>
+        </div>
+      </div>
+      <button type="submit" class="btn-login"><i class="fas fa-sign-in-alt me-2"></i>Sign In</button>
+    </form>
+
+    <div class="divider">or</div>
+    <a href="{{ url_for('register') }}" class="btn-register"><i class="fas fa-user-plus me-2"></i>Register as Doctor / Nurse / Patient</a>
+
+    <div class="footer-note">&copy; 2024 Human Health Care System &mdash; Secure &amp; Confidential</div>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+function togglePass(){const p=document.getElementById('passField'),e=document.getElementById('eyeIcon');p.type=p.type==='password'?(e.className='fas fa-eye-slash','text'):(e.className='fas fa-eye','password');}
+</script>
+</body>
+</html>
+{% endblock %}

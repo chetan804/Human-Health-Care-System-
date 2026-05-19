@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Train ML Model — Human Health Care System{% endblock %}
+{% block page_title %}<i class="fas fa-robot me-2 text-primary"></i>Train ML Model{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header bg-white py-3">
+        <h6 class="mb-0"><i class="fas fa-play-circle me-2 text-success"></i>Run Model Training</h6>
+      </div>
+      <div class="card-body">
+        <p style="font-size:.88rem;color:#64748b">
+          Training will load all vitals records from the database, engineer features, and compare
+          Random Forest vs Gradient Boosting classifiers. The higher-accuracy model is saved automatically.
+        </p>
+        <div class="p-3 rounded mb-3" style="background:#f0f9ff;border-left:4px solid #3b82f6;font-size:.83rem">
+          <strong>Requires:</strong> At least 50 vitals records in the database.<br>
+          <strong>Output:</strong> models/patient_risk_model.pkl, scaler.pkl, model_metadata.json
+        </div>
+        <form method="POST" onsubmit="document.getElementById('trainBtn').disabled=true;document.getElementById('trainBtn').textContent='Training...'">
+          <button type="submit" class="btn btn-primary w-100" id="trainBtn">
+            <i class="fas fa-cogs me-2"></i>Start Training
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header bg-white py-3">
+        <h6 class="mb-0"><i class="fas fa-info-circle me-2 text-primary"></i>Current Model Status</h6>
+      </div>
+      <div class="card-body">
+        {% if model_loaded and ml_meta %}
+        <div class="row g-3">
+          <div class="col-sm-6">
+            <div class="p-3 rounded" style="background:#f0fdf4">
+              <div style="font-size:.75rem;color:#64748b;text-transform:uppercase">Algorithm</div>
+              <div class="fw-bold text-success">{{ ml_meta.model_type }}</div>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="p-3 rounded" style="background:#eff6ff">
+              <div style="font-size:.75rem;color:#64748b;text-transform:uppercase">Test Accuracy</div>
+              <div class="fw-bold text-primary fs-5">{{ ml_meta.accuracy }}%</div>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="p-3 rounded" style="background:#faf5ff">
+              <div style="font-size:.75rem;color:#64748b;text-transform:uppercase">Training Date</div>
+              <div class="fw-bold">{{ ml_meta.training_date }}</div>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="p-3 rounded" style="background:#fefce8">
+              <div style="font-size:.75rem;color:#64748b;text-transform:uppercase">Training Samples</div>
+              <div class="fw-bold">{{ ml_meta.training_samples }}</div>
+            </div>
+          </div>
+        </div>
+        <div class="mt-3">
+          <div class="fw-semibold mb-2" style="font-size:.83rem">Features Used:</div>
+          {% for f in ml_meta.features %}
+          <span class="badge me-1 mb-1" style="background:#e0e7ff;color:#3730a3;font-size:.75rem">{{ f }}</span>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-4 text-muted">
+          <i class="fas fa-robot fa-3x mb-3 opacity-25"></i>
+          <p>No trained model found. Click "Start Training" to train a new model.</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

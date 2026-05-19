@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% block title %}Human Health Care System{% endblock %}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet"/>
+  <style>
+    :root {
+      --primary: #0d6efd;
+      --primary-dark: #0a58ca;
+      --teal: #0dcaf0;
+      --success: #198754;
+      --warning: #fd7e14;
+      --danger: #dc3545;
+      --sidebar-bg: #0f172a;
+      --sidebar-hover: #1e293b;
+      --sidebar-width: 255px;
+      --body-bg: #f0f4f8;
+    }
+    body { background: var(--body-bg); font-family: 'Segoe UI', system-ui, sans-serif; margin: 0; }
+    #sidebar {
+      position: fixed; top: 0; left: 0; height: 100vh; width: var(--sidebar-width);
+      background: var(--sidebar-bg); color: #fff; z-index: 1000; overflow-y: auto;
+      transition: transform .3s ease; display: flex; flex-direction: column;
+    }
+    .sidebar-brand { padding: 20px 16px 14px; border-bottom: 1px solid rgba(255,255,255,.08); }
+    .sidebar-brand .logo-wrap {
+      width: 40px; height: 40px; border-radius: 10px;
+      background: linear-gradient(135deg, #0d6efd, #0dcaf0);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.1rem; color: #fff; margin-bottom: 10px;
+    }
+    .sidebar-brand h4 { font-size: 1rem; font-weight: 700; margin: 0; line-height: 1.2; }
+    .sidebar-brand small { font-size: .7rem; color: rgba(255,255,255,.45); }
+    .nav-label { font-size: .65rem; text-transform: uppercase; letter-spacing: .12em;
+                 color: rgba(255,255,255,.3); padding: 14px 16px 4px; }
+    .sidebar-link {
+      display: flex; align-items: center; gap: 10px; padding: 9px 16px;
+      color: rgba(255,255,255,.65); text-decoration: none; font-size: .855rem;
+      border-left: 3px solid transparent; transition: all .18s;
+    }
+    .sidebar-link:hover, .sidebar-link.active {
+      background: var(--sidebar-hover); color: #fff; border-left-color: #0d6efd;
+    }
+    .sidebar-link i { width: 16px; text-align: center; font-size: .85rem; }
+    .sidebar-link .badge { font-size: .65rem; }
+    .sidebar-footer {
+      margin-top: auto; padding: 12px 16px; border-top: 1px solid rgba(255,255,255,.08);
+      font-size: .78rem; color: rgba(255,255,255,.45);
+    }
+    .sidebar-footer strong { color: rgba(255,255,255,.8); display: block; font-size: .82rem; }
+    #main-content { margin-left: var(--sidebar-width); min-height: 100vh; }
+    .topbar {
+      background: #fff; border-bottom: 1px solid #e2e8f0; padding: 11px 22px;
+      display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 900; box-shadow: 0 1px 4px rgba(0,0,0,.06);
+    }
+    .topbar-title { font-weight: 600; font-size: 1.05rem; color: #1e293b; }
+    .page-content { padding: 22px 24px; }
+    .card { border: none; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
+    .card-header { border-radius: 12px 12px 0 0 !important; background: #fff; border-bottom: 1px solid #f1f5f9; padding: 14px 18px; }
+    .stat-card { border-radius: 12px; padding: 20px; color: #fff; position: relative; overflow: hidden; }
+    .stat-card .icon { font-size: 2rem; opacity: .2; position: absolute; right: 16px; top: 14px; }
+    .stat-card .value { font-size: 1.9rem; font-weight: 700; }
+    .stat-card .label { font-size: .82rem; opacity: .85; }
+    .bg-g1 { background: linear-gradient(135deg,#0d6efd,#6ea8fe); }
+    .bg-g2 { background: linear-gradient(135deg,#198754,#75b798); }
+    .bg-g3 { background: linear-gradient(135deg,#fd7e14,#ffc107); }
+    .bg-g4 { background: linear-gradient(135deg,#dc3545,#f1aeb5); }
+    .bg-g5 { background: linear-gradient(135deg,#6f42c1,#d0bfff); }
+    .badge-active { background:#dbeafe;color:#1e40af; }
+    .badge-discharged { background:#e0e7ff;color:#3730a3; }
+    .badge-inactive { background:#f1f5f9;color:#64748b; }
+    .badge-low { background:#dcfce7;color:#166534; }
+    .badge-medium { background:#fef9c3;color:#854d0e; }
+    .badge-high { background:#fee2e2;color:#991b1b; }
+    .badge-scheduled { background:#dbeafe;color:#1e40af; }
+    .badge-completed { background:#dcfce7;color:#166534; }
+    .badge-cancelled { background:#fee2e2;color:#991b1b; }
+    .table th { font-size: .75rem; text-transform: uppercase; letter-spacing:.05em; color:#64748b; background:#f8fafc; border-top:none; }
+    .table td { vertical-align:middle; font-size:.87rem; }
+    .flash-container { position:fixed; top:68px; right:18px; z-index:9999; max-width:360px; }
+    .flash-item { border-radius:10px; box-shadow:0 4px 16px rgba(0,0,0,.14); margin-bottom:8px; font-size:.87rem; }
+    .form-label { font-size:.81rem; font-weight:600; color:#374151; }
+    .form-control, .form-select { border-radius:8px; border:1.5px solid #e2e8f0; font-size:.87rem; }
+    .form-control:focus, .form-select:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(13,110,253,.12); }
+    .btn { border-radius:8px; font-size:.87rem; }
+    .btn-primary { background:var(--primary); border-color:var(--primary); }
+    .btn-primary:hover { background:var(--primary-dark); border-color:var(--primary-dark); }
+    .risk-low { color:#166534; font-weight:600; }
+    .risk-medium { color:#854d0e; font-weight:600; }
+    .risk-high { color:#991b1b; font-weight:600; }
+    @media(max-width:768px){
+      #sidebar{transform:translateX(-100%);}
+      #sidebar.open{transform:translateX(0);}
+      #main-content{margin-left:0;}
+    }
+  </style>
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+{% block full_page %}
+<nav id="sidebar">
+  <div class="sidebar-brand">
+    <div class="logo-wrap"><i class="fas fa-heartbeat"></i></div>
+    <h4>Human Health<br>Care System</h4>
+    <small>Healthcare Management</small>
+  </div>
+  <div class="py-1">
+    <div class="nav-label">Main</div>
+    <a href="{{ url_for('dashboard') }}" class="sidebar-link {% if request.endpoint=='dashboard' %}active{% endif %}">
+      <i class="fas fa-th-large"></i> Dashboard
+      {% if pending_regs is defined and pending_regs > 0 and session.role=='admin' %}
+        <span class="badge bg-danger ms-auto">{{ pending_regs }}</span>
+      {% endif %}
+    </a>
+    <a href="{{ url_for('patients') }}" class="sidebar-link {% if request.endpoint in ['patients','patient_detail','add_patient'] %}active{% endif %}">
+      <i class="fas fa-users"></i> Patients
+    </a>
+    <a href="{{ url_for('appointments') }}" class="sidebar-link {% if request.endpoint=='appointments' %}active{% endif %}">
+      <i class="fas fa-calendar-check"></i> Appointments
+    </a>
+    <div class="nav-label">Clinical</div>
+    <a href="{{ url_for('symptom_checker') }}" class="sidebar-link {% if request.endpoint=='symptom_checker' %}active{% endif %}">
+      <i class="fas fa-stethoscope"></i> Symptom Checker
+    </a>
+    {% if session.role in ['admin','doctor'] %}
+    <a href="{{ url_for('predict_risk') }}" class="sidebar-link {% if request.endpoint=='predict_risk' %}active{% endif %}">
+      <i class="fas fa-brain"></i> Risk Prediction
+    </a>
+    <a href="{{ url_for('reports') }}" class="sidebar-link {% if request.endpoint=='reports' %}active{% endif %}">
+      <i class="fas fa-chart-bar"></i> Reports
+    </a>
+    {% endif %}
+    {% if session.role == 'admin' %}
+    <div class="nav-label">Administration</div>
+    <a href="{{ url_for('manage_registrations') }}" class="sidebar-link {% if request.endpoint=='manage_registrations' %}active{% endif %}">
+      <i class="fas fa-user-plus"></i> Registrations
+    </a>
+    <a href="{{ url_for('manage_users') }}" class="sidebar-link {% if request.endpoint=='manage_users' %}active{% endif %}">
+      <i class="fas fa-users-cog"></i> Users
+    </a>
+    <a href="{{ url_for('train_model_route') }}" class="sidebar-link {% if request.endpoint=='train_model_route' %}active{% endif %}">
+      <i class="fas fa-robot"></i> Train ML Model
+    </a>
+    {% endif %}
+  </div>
+  <div class="sidebar-footer">
+    <strong>{{ session.full_name }}</strong>
+    <span>{{ session.role|title }} &nbsp;&bull;&nbsp; <i class="fas fa-circle text-success" style="font-size:.55rem"></i> Online</span>
+  </div>
+</nav>
+
+<div id="main-content">
+  <div class="topbar">
+    <div class="d-flex align-items-center gap-3">
+      <button class="btn btn-sm btn-light d-md-none" onclick="document.getElementById('sidebar').classList.toggle('open')">
+        <i class="fas fa-bars"></i>
+      </button>
+      <span class="topbar-title">{% block page_title %}Dashboard{% endblock %}</span>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <a href="{{ url_for('symptom_checker') }}" class="btn btn-sm btn-outline-primary">
+        <i class="fas fa-stethoscope me-1"></i> Symptom Checker
+      </a>
+      <div class="dropdown">
+        <button class="btn btn-sm btn-light border dropdown-toggle" data-bs-toggle="dropdown">
+          <i class="fas fa-user-circle me-1 text-primary"></i> {{ session.full_name }}
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+          <li class="px-3 py-1"><small class="text-muted">{{ session.role|title }}</small></li>
+          <li><hr class="dropdown-divider my-1"></li>
+          <li><a class="dropdown-item" href="{{ url_for('profile') }}"><i class="fas fa-user me-2 text-primary"></i>Profile</a></li>
+          <li><hr class="dropdown-divider my-1"></li>
+          <li><a class="dropdown-item text-danger" href="{{ url_for('logout') }}"><i class="fas fa-sign-out-alt me-2"></i>Logout</a></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="flash-container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in messages %}
+        <div class="alert alert-{{ 'success' if cat=='success' else 'warning' if cat=='warning' else 'danger' if cat=='error' else 'info' }} flash-item alert-dismissible fade show" role="alert">
+          <i class="fas fa-{{ 'check-circle' if cat=='success' else 'exclamation-triangle' if cat in ['warning','error'] else 'info-circle' }} me-2"></i>{{ msg }}
+          <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert"></button>
+        </div>
+      {% endfor %}
+    {% endwith %}
+  </div>
+
+  <div class="page-content">{% block content %}{% endblock %}</div>
+</div>
+{% endblock %}
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+setTimeout(()=>{document.querySelectorAll('.flash-item').forEach(el=>{bootstrap.Alert.getOrCreateInstance(el).close();});},5000);
+</script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

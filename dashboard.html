@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Human Health Care System{% endblock %}
+{% block page_title %}<i class="fas fa-tachometer-alt me-2 text-primary"></i>Dashboard{% endblock %}
+
+{% block content %}
+
+{% if session.role == 'admin' and pending_regs > 0 %}
+<div class="alert alert-warning d-flex align-items-center mb-3" style="border-radius:12px;font-size:.88rem">
+  <i class="fas fa-user-clock fa-lg me-3 text-warning"></i>
+  <div><strong>{{ pending_regs }} registration request{{ 's' if pending_regs > 1 else '' }} pending approval.</strong>
+  <a href="{{ url_for('manage_registrations') }}" class="ms-2">Review now &rarr;</a></div>
+</div>
+{% endif %}
+
+<!-- Stat Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card bg-grad-1">
+      <div class="label">Total Active Patients</div>
+      <div class="value">{{ total_patients }}</div>
+      <i class="fas fa-users icon"></i>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card bg-grad-2">
+      <div class="label">Today's Appointments</div>
+      <div class="value">{{ today_appts }}</div>
+      <i class="fas fa-calendar-day icon"></i>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card bg-grad-3">
+      <div class="label">Upcoming Appointments</div>
+      <div class="value">{{ upcoming_appts }}</div>
+      <i class="fas fa-calendar-alt icon"></i>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card bg-grad-4">
+      <div class="label">ML Model Status</div>
+      <div class="value" style="font-size:1.2rem;margin-top:4px">
+        {% if model_loaded %}
+          <span class="badge bg-success">✓ Active</span>
+        {% else %}
+          <span class="badge bg-secondary">Not Trained</span>
+        {% endif %}
+      </div>
+      <i class="fas fa-brain icon"></i>
+    </div>
+  </div>
+</div>
+
+<!-- ML Model Info + Risk Chart -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header bg-white py-3">
+        <h6 class="mb-0"><i class="fas fa-robot me-2 text-primary"></i>ML Model Status</h6>
+      </div>
+      <div class="card-body">
+        {% if model_loaded and ml_meta %}
+          <div class="d-flex align-items-center mb-3">
+            <div class="rounded-circle d-flex align-items-center justify-content-center me-3"
+                 style="width:48px;height:48px;background:linear-gradient(135deg,#6C3BF5,#17c3b2);color:#fff;font-size:1.3rem">
+              <i class="fas fa-brain"></i>
+            </div>
+            <div>
+              <div class="fw-bold" style="font-size:.95rem">{{ ml_meta.model_type }}</div>
+              <div style="font-size:.8rem;color:#64748b">Trained &amp; Ready</div>
+            </div>
+          </div>
+          <div class="row g-2">
+            <div class="col-6">
+              <div class="p-2 rounded" style="background:#f0fdf4">
+                <div style="font-size:.72rem;color:#64748b">ACCURACY</div>
+                <div class="fw-bold text-success">{{ ml_meta.accuracy }}%</div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="p-2 rounded" style="background:#eff6ff">
+                <div style="font-size:.72rem;color:#64748b">TRAINED ON</div>
+                <div class="fw-bold text-primary" style="font-size:.82rem">{{ ml_meta.training_samples }} records</div>
+              </div>
+            </div>
+          </div>
+          <div class="mt-2 p-2 rounded" style="background:#faf5ff;font-size:.78rem;color:#6C3BF5">
+            <i class="fas fa-clock me-1"></i> {{ ml_meta.training_date }}
+          </div>
+          {% if session.role in ['admin','doctor'] %}
+          <a href="{{ url_for('predict_risk') }}" class="btn btn-primary btn-sm w-100 mt-3">
+            <i class="fas fa-play me-1"></i> Run Risk Prediction
+          </a>
+          {% endif %}
+        {% else %}
+          <div class="text-center py-4 text-muted">
+            <i class="fas fa-exclamation-triangle fa-2x mb-3 text-warning"></i>
+            <p style="font-size:.85rem">No trained model found.</p>
+            {% if session.role == 'admin' %}
+            <a href="{{ url_for('train_model_route') }}" class="btn btn-warning btn-sm">
+              <i class="fas fa-robot me-1"></i> Train Model Now
+            </a>
+            {% endif %}
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header bg-white py-3">
+        <h6 class="mb-0"><i class="fas fa-chart-pie me-2 text-primary"></i>Patient Risk Distribution (30d)</h6>
+      </div>
+      <div class="card-body d-flex align-items-center justify-content-center">
+        {% if risk_dist %}
+          <canvas id="riskChart" width="200" height="200"></canvas>
+        {% else %}
+          <p class="text-muted text-center">No vitals data available.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header bg-white py-3">
+        <h6 class="mb-0"><i class="fas fa-bell me-2 text-primary"></i>Quick Actions</h6>
+      </div>
+      <div class="card-body">
+        <div class="d-grid gap-2">
+          {% if session.role in ['admin','doctor'] %}
+          <a href="{{ url_for('add_patient') }}" class="btn btn-outline-primary btn-sm">
+            <i class="fas fa-user-plus me-2"></i>Register New Patient
+          </a>
+          {% endif %}
+          <a href="{{ url_for('patients') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fas fa-search me-2"></i>Search Patients
+          </a>
+          <a href="{{ url_for('appointments') }}" class="btn btn-outline-info btn-sm">
+            <i class="fas fa-calendar me-2"></i>View Appointments
+          </a>
+          <a href="{{ url_for('symptom_checker') }}" class="btn btn-outline-success btn-sm">
+            <i class="fas fa-stethoscope me-2"></i>Symptom Checker
+          </a>
+          {% if session.role in ['admin','doctor'] %}
+          <a href="{{ url_for('reports') }}" class="btn btn-outline-warning btn-sm">
+            <i class="fas fa-chart-bar me-2"></i>Analytics Reports
+          </a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Patients + Upcoming Appointments -->
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h6 class="mb-0"><i class="fas fa-users me-2 text-primary"></i>Recent Patients</h6>
+        <a href="{{ url_for('patients') }}" class="btn btn-sm btn-outline-primary">View All</a>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead><tr>
+              <th>ID</th><th>Name</th><th>Gender</th><th>Status</th><th></th>
+            </tr></thead>
+            <tbody>
+            {% for p in recent_patients %}
+            <tr>
+              <td><code style="font-size:.8rem">{{ p.patient_id }}</code></td>
+              <td>{{ p.first_name }} {{ p.last_name }}</td>
+              <td>{{ p.gender }}</td>
+              <td><span class="badge badge-{{ p.status|lower }}">{{ p.status }}</span></td>
+              <td><a href="{{ url_for('patient_detail', patient_id=p.patient_id) }}" class="btn btn-xs btn-outline-primary" style="font-size:.75rem;padding:2px 8px">View</a></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" class="text-center text-muted py-3">No patients found.</td></tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h6 class="mb-0"><i class="fas fa-calendar-check me-2 text-primary"></i>Upcoming Appointments</h6>
+        <a href="{{ url_for('appointments') }}" class="btn btn-sm btn-outline-primary">View All</a>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead><tr><th>Patient</th><th>Doctor</th><th>Date</th><th>Time</th></tr></thead>
+            <tbody>
+            {% for a in upcoming_list %}
+            <tr>
+              <td>{{ a.first_name }} {{ a.last_name }}</td>
+              <td style="font-size:.8rem">{{ a.doctor_name }}</td>
+              <td style="font-size:.8rem">{{ a.appointment_date }}</td>
+              <td style="font-size:.8rem">{{ a.appointment_time }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="text-center text-muted py-3">No upcoming appointments.</td></tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if risk_dist %}
+<script>
+const ctx = document.getElementById('riskChart').getContext('2d');
+new Chart(ctx, {
+  type: 'doughnut',
+  data: {
+    labels: ['Low Risk', 'Medium Risk', 'High Risk'],
+    datasets: [{
+      data: [
+        {{ risk_dist.get('Low', 0) }},
+        {{ risk_dist.get('Medium', 0) }},
+        {{ risk_dist.get('High', 0) }}
+      ],
+      backgroundColor: ['#22c55e', '#f59e0b', '#ef4444'],
+      borderWidth: 3, borderColor: '#fff'
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { position: 'bottom', labels: { font: { size: 12 } } }
+    },
+    cutout: '65%'
+  }
+});
+</script>
+{% endif %}
+{% endblock %}

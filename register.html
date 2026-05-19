@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% block full_page %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Register — Human Health Care System</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet"/>
+  <style>
+    body{min-height:100vh;background:linear-gradient(135deg,#0f172a 0%,#1e3a5f 45%,#0d6efd 100%);display:flex;align-items:flex-start;justify-content:center;font-family:'Segoe UI',sans-serif;padding:30px 16px;}
+    .reg-card{background:#fff;border-radius:18px;box-shadow:0 24px 64px rgba(0,0,0,.35);padding:36px;width:100%;max-width:600px;margin:auto;}
+    .logo{width:52px;height:52px;background:linear-gradient(135deg,#0d6efd,#0dcaf0);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;color:#fff;margin:0 auto 12px;}
+    .title{font-size:1.3rem;font-weight:700;color:#0f172a;text-align:center;}
+    .subtitle{color:#64748b;text-align:center;font-size:.82rem;margin-bottom:22px;}
+    .role-card{border:2px solid #e2e8f0;border-radius:12px;padding:14px 16px;cursor:pointer;transition:.2s;text-align:center;}
+    .role-card:hover{border-color:#0d6efd;background:#f0f7ff;}
+    .role-card input[type=radio]{display:none;}
+    .role-card.selected{border-color:#0d6efd;background:#e7f0ff;}
+    .role-icon{font-size:1.5rem;margin-bottom:6px;}
+    .role-label{font-size:.82rem;font-weight:600;color:#1e293b;}
+    .role-desc{font-size:.72rem;color:#64748b;}
+    .section-title{font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;color:#64748b;font-weight:700;margin:18px 0 10px;padding-bottom:6px;border-bottom:1px solid #e2e8f0;}
+    .form-control,.form-select{border-radius:8px;border:1.5px solid #e2e8f0;font-size:.87rem;}
+    .form-control:focus,.form-select:focus{border-color:#0d6efd;box-shadow:0 0 0 3px rgba(13,110,253,.12);}
+    .btn-submit{background:linear-gradient(135deg,#0d6efd,#0a58ca);border:none;border-radius:9px;padding:11px;font-size:.95rem;font-weight:600;color:#fff;width:100%;transition:.2s;}
+    .btn-submit:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(13,110,253,.4);color:#fff;}
+    .extra-fields{display:none;}
+    .extra-fields.active{display:block;}
+    .alert{border-radius:9px;font-size:.86rem;}
+  </style>
+</head>
+<body>
+<div class="reg-card">
+  <div class="logo"><i class="fas fa-user-plus"></i></div>
+  <div class="title">Create Your Account</div>
+  <div class="subtitle">Register to access the Human Health Care System</div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}
+      <div class="alert alert-{{ 'danger' if cat=='error' else cat }} alert-dismissible fade show mb-3">
+        <i class="fas fa-info-circle me-2"></i>{{ msg }}
+        <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert"></button>
+      </div>
+    {% endfor %}
+  {% endwith %}
+
+  <form method="POST" action="{{ url_for('register') }}" id="regForm">
+    <div class="section-title"><i class="fas fa-id-card me-1"></i> Select Your Role</div>
+    <div class="row g-2 mb-3">
+      <div class="col-4">
+        <label class="role-card w-100" onclick="selectRole('doctor', this)">
+          <input type="radio" name="role" value="doctor"/>
+          <div class="role-icon text-primary"><i class="fas fa-user-md"></i></div>
+          <div class="role-label">Doctor</div>
+          <div class="role-desc">Medical professional</div>
+        </label>
+      </div>
+      <div class="col-4">
+        <label class="role-card w-100" onclick="selectRole('nurse', this)">
+          <input type="radio" name="role" value="nurse"/>
+          <div class="role-icon text-success"><i class="fas fa-user-nurse"></i></div>
+          <div class="role-label">Nurse</div>
+          <div class="role-desc">Nursing staff</div>
+        </label>
+      </div>
+      <div class="col-4">
+        <label class="role-card w-100" onclick="selectRole('patient', this)">
+          <input type="radio" name="role" value="patient"/>
+          <div class="role-icon text-warning"><i class="fas fa-procedures"></i></div>
+          <div class="role-label">Patient</div>
+          <div class="role-desc">Personal health</div>
+        </label>
+      </div>
+    </div>
+
+    <div class="section-title"><i class="fas fa-user me-1"></i> Personal Information</div>
+    <div class="row g-2">
+      <div class="col-12">
+        <label class="form-label">Full Name <span class="text-danger">*</span></label>
+        <input type="text" name="full_name" class="form-control" placeholder="Your full name" required/>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Email Address <span class="text-danger">*</span></label>
+        <input type="email" name="email" class="form-control" placeholder="your@email.com" required/>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Phone Number</label>
+        <input type="tel" name="phone" class="form-control" placeholder="+91 9999999999"/>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Date of Birth</label>
+        <input type="date" name="date_of_birth" class="form-control"/>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Gender</label>
+        <select name="gender" class="form-select">
+          <option value="">Select</option>
+          <option>Male</option><option>Female</option><option>Other</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Blood Group</label>
+        <select name="blood_group" class="form-select">
+          <option value="">Select</option>
+          <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+          <option>AB+</option><option>AB-</option><option>O+</option><option>O-</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Doctor/Nurse extra fields -->
+    <div class="extra-fields" id="prof-fields">
+      <div class="section-title"><i class="fas fa-briefcase-medical me-1"></i> Professional Details</div>
+      <div class="row g-2">
+        <div class="col-md-6">
+          <label class="form-label">Specialization / Role</label>
+          <input type="text" name="specialization" class="form-control" placeholder="e.g. Cardiology, ICU Nurse"/>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">License / Registration Number</label>
+          <input type="text" name="license_number" class="form-control" placeholder="MCI / Nursing Council No."/>
+        </div>
+        <div class="col-12">
+          <label class="form-label">Department</label>
+          <select name="department" class="form-select">
+            <option value="">Select Department</option>
+            <option>General Medicine</option><option>Cardiology</option><option>Neurology</option>
+            <option>Orthopedics</option><option>Pediatrics</option><option>Gynecology</option>
+            <option>Oncology</option><option>Emergency</option><option>ICU</option>
+            <option>Surgery</option><option>Radiology</option><option>Pathology</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Patient extra fields -->
+    <div class="extra-fields" id="patient-fields">
+      <div class="section-title"><i class="fas fa-home me-1"></i> Additional Details</div>
+      <div class="row g-2">
+        <div class="col-12">
+          <label class="form-label">Address</label>
+          <textarea name="address" class="form-control" rows="2" placeholder="Full address"></textarea>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Emergency Contact Name</label>
+          <input type="text" name="emergency_contact" class="form-control" placeholder="Contact name"/>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Emergency Contact Phone</label>
+          <input type="tel" name="emergency_phone" class="form-control" placeholder="Emergency phone"/>
+        </div>
+        <div class="col-12">
+          <label class="form-label">Medical History / Notes</label>
+          <textarea name="notes" class="form-control" rows="2" placeholder="Any known conditions, allergies..."></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title"><i class="fas fa-lock me-1"></i> Account Credentials</div>
+    <div class="row g-2">
+      <div class="col-12">
+        <label class="form-label">Username <span class="text-danger">*</span></label>
+        <input type="text" name="username" class="form-control" placeholder="Choose a username" required minlength="3"/>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Password <span class="text-danger">*</span></label>
+        <input type="password" name="password" class="form-control" placeholder="Min 6 characters" required minlength="6"/>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Confirm Password <span class="text-danger">*</span></label>
+        <input type="password" name="confirm_password" class="form-control" placeholder="Repeat password" required/>
+      </div>
+    </div>
+
+    <div class="alert alert-info mt-3 mb-3" style="border-radius:9px;font-size:.82rem">
+      <i class="fas fa-info-circle me-2"></i>
+      Your registration will be reviewed by an administrator before your account is activated. You'll be notified upon approval.
+    </div>
+
+    <button type="submit" class="btn-submit"><i class="fas fa-paper-plane me-2"></i>Submit Registration Request</button>
+    <div style="text-align:center;margin-top:14px">
+      <a href="{{ url_for('login') }}" style="font-size:.84rem;color:#64748b;text-decoration:none">
+        <i class="fas fa-arrow-left me-1"></i> Back to Login
+      </a>
+    </div>
+  </form>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+function selectRole(role, el){
+  document.querySelectorAll('.role-card').forEach(c=>c.classList.remove('selected'));
+  el.classList.add('selected');
+  el.querySelector('input[type=radio]').checked=true;
+  document.getElementById('prof-fields').classList.toggle('active', role==='doctor'||role==='nurse');
+  document.getElementById('patient-fields').classList.toggle('active', role==='patient');
+}
+</script>
+</body>
+</html>
+{% endblock %}

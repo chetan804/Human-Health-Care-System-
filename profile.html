@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}My Profile — Human Health Care System{% endblock %}
+{% block page_title %}<i class="fas fa-user-circle me-2 text-primary"></i>My Profile{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header bg-white py-3">
+        <h6 class="mb-0">Update Profile & Password</h6>
+      </div>
+      <div class="card-body">
+        <div class="text-center mb-4">
+          <div class="rounded-circle d-inline-flex align-items-center justify-content-center mb-2"
+               style="width:72px;height:72px;background:linear-gradient(135deg,#6C3BF5,#17c3b2);color:#fff;font-size:2rem">
+            <i class="fas fa-user"></i>
+          </div>
+          <div class="fw-bold">{{ user.full_name }}</div>
+          <div class="text-muted" style="font-size:.85rem">
+            @{{ user.username }} &middot;
+            <span class="badge {% if user.role=='admin' %}bg-danger{% elif user.role=='doctor' %}bg-primary{% else %}bg-secondary{% endif %}">
+              {{ user.role|title }}
+            </span>
+          </div>
+        </div>
+        <form method="POST">
+          <div class="mb-3">
+            <label class="form-label">Full Name</label>
+            <input type="text" name="full_name" class="form-control" value="{{ user.full_name }}" required/>
+          </div>
+          <hr/>
+          <p class="text-muted" style="font-size:.83rem">Leave password fields blank to keep current password.</p>
+          <div class="mb-3">
+            <label class="form-label">Current Password <span class="text-danger">*</span></label>
+            <input type="password" name="current_password" class="form-control" required/>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">New Password</label>
+            <input type="password" name="new_password" class="form-control" placeholder="Leave blank to keep current"/>
+          </div>
+          <button type="submit" class="btn btn-primary w-100">
+            <i class="fas fa-save me-1"></i>Update Profile
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

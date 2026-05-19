@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% block title %}ML Risk Prediction — Human Health Care System{% endblock %}
+{% block page_title %}<i class="fas fa-brain me-2 text-primary"></i>ML Risk Prediction{% endblock %}
+
+{% block content %}
+{% if not model_available %}
+<div class="alert alert-warning d-flex align-items-center gap-3" style="border-radius:12px">
+  <i class="fas fa-exclamation-triangle fa-2x"></i>
+  <div>
+    <strong>ML Model Not Available</strong><br>
+    The prediction model has not been trained yet. Please go to
+    <a href="{{ url_for('train_model_route') }}" class="alert-link">Train ML Model</a> and run the training process.
+  </div>
+</div>
+{% endif %}
+
+<div class="row g-4">
+  <!-- Input Form -->
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header bg-white py-3">
+        <h6 class="mb-0"><i class="fas fa-sliders-h me-2 text-primary"></i>Patient Parameters</h6>
+      </div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('predict_risk') }}" id="predictForm">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Age (years)</label>
+              <input type="number" name="age" class="form-control" min="1" max="120"
+                     value="{{ prediction.form_data.age if prediction else 45 }}" required/>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Gender</label>
+              <select name="gender" class="form-select">
+                <option value="Male" {% if prediction and prediction.form_data.gender=='Male' %}selected{% endif %}>Male</option>
+                <option value="Female" {% if prediction and prediction.form_data.gender=='Female' %}selected{% endif %}>Female</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Systolic BP (mmHg)</label>
+              <input type="number" name="systolic_bp" class="form-control" min="60" max="250"
+                     value="{{ prediction.form_data.systolic_bp if prediction else 120 }}" required/>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Diastolic BP (mmHg)</label>
+              <input type="number" name="diastolic_bp" class="form-control" min="40" max="150"
+                     value="{{ prediction.form_data.diastolic_bp if prediction else 80 }}" required/>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Heart Rate (bpm)</label>
+              <input type="number" name="heart_rate" class="form-control" min="30" max="220"
+                     value="{{ prediction.form_data.heart_rate if prediction else 72 }}" required/>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Temperature (°F)</label>
+              <input type="number" step="0.1" name="temperature" class="form-control" min="94" max="108"
+                     value="{{ prediction.form_data.temperature if prediction else 98.6 }}" required/>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Oxygen Saturation (%)</label>
+              <input type="number" name="oxygen_saturation" class="form-control" min="70" max="100"
+                     value="{{ prediction.form_data.oxygen_saturation if prediction else 98 }}" required/>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Respiratory Rate (breaths/min)</label>
+              <input type="number" name="respiratory_rate" class="form-control" min="8" max="40"
+                     value="{{ prediction.form_data.respiratory_rate if prediction else 16 }}" required/>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">BMI (kg/m²)</label>
+              <input type="number" step="0.1" name="bmi" class="form-control" min="10" max="60"
+                     value="{{ prediction.form_data.bmi if prediction else 24.0 }}" required/>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Blood Glucose (mg/dL)</label>
+              <input type="number" name="blood_glucose" class="form-control" min="40" max="600"
+                     value="{{ prediction.form_data.blood_glucose if prediction else 100 }}" required/>
+            </div>
+            <div class="col-12">
+              <button type="submit" class="btn btn-primary w-100" {% if not model_available %}disabled{% endif %}>
+                <i class="fas fa-brain me-2"></i>Run Risk Prediction
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Model Info -->
+    {% if ml_meta %}
+    <div class="card mt-3" style="border-left:4px solid #6C3BF5">
+      <div class="card-body py-2">
+        <div class="d-flex gap-4" style="font-size:.82rem">
+          <div><span class="text-muted">Algorithm:</span> <strong>{{ ml_meta.model_type }}</strong></div>
+          <div><span class="text-muted">Accuracy:</span> <strong class="text-success">{{ ml_meta.accuracy }}%</strong></div>
+          <div><span class="text-muted">Trained:</span> <strong>{{ ml_meta.training_date }}</strong></div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Results Panel -->
+  <div class="col-lg-6">
+    {% if prediction %}
+    {% set risk_colors = {'Low Risk': '#22c55e', 'Medium Risk': '#f59e0b', 'High Risk': '#ef4444'} %}
+    {% set risk_bg = {'Low Risk': '#f0fdf4', 'Medium Risk': '#fefce8', 'High Risk': '#fef2f2'} %}
+    {% set risk_icon = {'Low Risk': 'check-circle', 'Medium Risk': 'exclamation-circle', 'High Risk': 'times-circle'} %}
+
+    <div class="card" style="border: 2px solid {{ risk_colors[prediction.predicted_risk] }}">
+      <div class="card-body text-center py-4"
+           style="background: {{ risk_bg[prediction.predicted_risk] }}">
+        <i class="fas fa-{{ risk_icon[prediction.predicted_risk] }} fa-4x mb-3"
+           style="color: {{ risk_colors[prediction.predicted_risk] }}"></i>
+        <h3 style="color: {{ risk_colors[prediction.predicted_risk] }}; font-weight:800">
+          {{ prediction.predicted_risk }}
+        </h3>
+        <p class="text-muted mb-4">ML Classification Result</p>
+
+        <!-- Probability Bar Chart -->
+        <canvas id="probChart" width="300" height="180"></canvas>
+      </div>
+
+      <!-- Recommendations -->
+      <div class="card-body border-top">
+        {% if prediction.risk_index == 2 %}
+        <div class="alert alert-danger py-2 mb-0" style="border-radius:8px">
+          <i class="fas fa-exclamation-triangle me-2"></i>
+          <strong>High Risk:</strong> Immediate clinical evaluation recommended.
+          Review medications and lifestyle factors urgently.
+        </div>
+        {% elif prediction.risk_index == 1 %}
+        <div class="alert alert-warning py-2 mb-0" style="border-radius:8px">
+          <i class="fas fa-exclamation-circle me-2"></i>
+          <strong>Medium Risk:</strong> Schedule follow-up within 1-2 weeks.
+          Monitor vitals and consider lifestyle modifications.
+        </div>
+        {% else %}
+        <div class="alert alert-success py-2 mb-0" style="border-radius:8px">
+          <i class="fas fa-check-circle me-2"></i>
+          <strong>Low Risk:</strong> Patient vitals are within acceptable ranges.
+          Continue routine monitoring and preventive care.
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    {% else %}
+    <div class="card h-100 d-flex align-items-center justify-content-center"
+         style="border: 2px dashed #e2e8f0; min-height: 400px">
+      <div class="text-center text-muted p-4">
+        <i class="fas fa-brain fa-4x mb-4" style="opacity:.2"></i>
+        <h5>No Prediction Yet</h5>
+        <p style="font-size:.9rem">Enter patient parameters on the left and click<br>"Run Risk Prediction" to see results.</p>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if prediction %}
+<script>
+const probData = {{ prediction.probabilities | tojson }};
+const ctx = document.getElementById('probChart').getContext('2d');
+new Chart(ctx, {
+  type: 'bar',
+  data: {
+    labels: Object.keys(probData),
+    datasets: [{
+      data: Object.values(probData),
+      backgroundColor: ['#22c55e', '#f59e0b', '#ef4444'],
+      borderRadius: 8,
+    }]
+  },
+  options: {
+    responsive: true,
+    indexAxis: 'y',
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { max: 100, ticks: { callback: v => v + '%' } }
+    }
+  }
+});
+</script>
+{% endif %}
+{% endblock %}

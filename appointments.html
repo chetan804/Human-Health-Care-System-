@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Appointments — Human Health Care System{% endblock %}
+{% block page_title %}<i class="fas fa-calendar-alt me-2 text-primary"></i>Appointments{% endblock %}
+
+{% block content %}
+<div class="card mb-3">
+  <div class="card-body py-3">
+    <form method="GET" class="row g-2 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label">Status</label>
+        <select name="status" class="form-select">
+          <option value="All" {% if status_filter=='All' %}selected{% endif %}>All Statuses</option>
+          <option value="Scheduled" {% if status_filter=='Scheduled' %}selected{% endif %}>Scheduled</option>
+          <option value="Completed" {% if status_filter=='Completed' %}selected{% endif %}>Completed</option>
+          <option value="Cancelled" {% if status_filter=='Cancelled' %}selected{% endif %}>Cancelled</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Date</label>
+        <input type="date" name="date" class="form-control" value="{{ date_filter }}"/>
+      </div>
+      <div class="col-md-2">
+        <button type="submit" class="btn btn-primary w-100"><i class="fas fa-filter me-1"></i>Filter</button>
+      </div>
+      <div class="col-md-2">
+        <a href="{{ url_for('appointments') }}" class="btn btn-outline-secondary w-100">Clear</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header bg-white py-3">
+    <h6 class="mb-0"><i class="fas fa-calendar me-2"></i>Appointment List
+      <span class="badge bg-primary ms-2">{{ appointments|length }}</span>
+    </h6>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead><tr>
+          <th>Patient</th><th>Doctor</th><th>Date</th><th>Time</th><th>Reason</th><th>Status</th><th>Actions</th>
+        </tr></thead>
+        <tbody>
+        {% for a in appointments %}
+        <tr>
+          <td>
+            <a href="{{ url_for('patient_detail', patient_id=a.patient_id) }}" class="text-decoration-none fw-semibold">
+              {{ a.first_name }} {{ a.last_name }}
+            </a>
+            <div style="font-size:.75rem;color:#64748b"><code>{{ a.patient_id }}</code></div>
+          </td>
+          <td style="font-size:.85rem">{{ a.doctor_name }}</td>
+          <td style="font-size:.85rem">{{ a.appointment_date }}</td>
+          <td style="font-size:.85rem">{{ a.appointment_time }}</td>
+          <td style="font-size:.83rem;max-width:180px">{{ a.reason }}</td>
+          <td><span class="badge badge-{{ a.status|lower }}">{{ a.status }}</span></td>
+          <td>
+            <form method="POST" action="{{ url_for('update_appointment', appt_id=a.id) }}" class="d-inline-flex gap-1">
+              <select name="status" class="form-select form-select-sm" style="width:auto;font-size:.75rem">
+                <option value="Scheduled">Scheduled</option>
+                <option value="Completed">Completed</option>
+                <option value="Cancelled">Cancelled</option>
+              </select>
+              <button type="submit" class="btn btn-sm btn-outline-primary">✓</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="text-center text-muted py-5">No appointments found.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

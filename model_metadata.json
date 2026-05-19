@@ -1,0 +1,28 @@
+{
+  "model_type": "Gradient Boosting",
+  "accuracy": 98.64,
+  "training_date": "2026-04-05 03:58",
+  "training_samples": 883,
+  "test_samples": 221,
+  "features": [
+    "age",
+    "gender",
+    "systolic_bp",
+    "diastolic_bp",
+    "heart_rate",
+    "temperature",
+    "oxygen_saturation",
+    "respiratory_rate",
+    "bmi",
+    "blood_glucose",
+    "pulse_pressure",
+    "mean_arterial_pressure"
+  ],
+  "classes": [
+    "Low",
+    "Medium",
+    "High"
+  ],
+  "rf_accuracy": 95.48,
+  "gb_accuracy": 98.64
+}

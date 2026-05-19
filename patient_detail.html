@@ -1,0 +1,304 @@
+{% extends "base.html" %}
+{% block title %}{{ patient.first_name }} {{ patient.last_name }} — EHR{% endblock %}
+{% block page_title %}<i class="fas fa-id-badge me-2 text-primary"></i>Patient: {{ patient.first_name }} {{ patient.last_name }}{% endblock %}
+
+{% block content %}
+<!-- Patient Header Card -->
+<div class="card mb-4" style="border-left: 5px solid #6C3BF5">
+  <div class="card-body">
+    <div class="row align-items-center g-3">
+      <div class="col-auto">
+        <div class="rounded-circle d-flex align-items-center justify-content-center"
+             style="width:64px;height:64px;background:linear-gradient(135deg,#6C3BF5,#17c3b2);color:#fff;font-size:1.6rem">
+          <i class="fas fa-{% if patient.gender=='Male' %}male{% elif patient.gender=='Female' %}female{% else %}user{% endif %}"></i>
+        </div>
+      </div>
+      <div class="col">
+        <h4 class="mb-1">{{ patient.first_name }} {{ patient.last_name }}</h4>
+        <div class="d-flex flex-wrap gap-3" style="font-size:.85rem;color:#64748b">
+          <span><code>{{ patient.patient_id }}</code></span>
+          <span><i class="fas fa-birthday-cake me-1"></i>{{ patient.date_of_birth }} ({{ age }} yrs)</span>
+          <span><i class="fas fa-tint me-1 text-danger"></i>{{ patient.blood_group }}</span>
+          <span><i class="fas fa-phone me-1"></i>{{ patient.phone }}</span>
+          {% if patient.email %}<span><i class="fas fa-envelope me-1"></i>{{ patient.email }}</span>{% endif %}
+        </div>
+      </div>
+      <div class="col-auto d-flex gap-2 align-items-center">
+        <span class="badge badge-{{ patient.status|lower }} p-2">{{ patient.status }}</span>
+        {% if session.role in ['admin','doctor'] %}
+        <form method="POST" class="d-inline-flex gap-2 align-items-center">
+          <input type="hidden" name="action" value="update_status"/>
+          <select name="status" class="form-select form-select-sm" style="width:auto">
+            <option value="Active" {% if patient.status=='Active' %}selected{% endif %}>Active</option>
+            <option value="Discharged" {% if patient.status=='Discharged' %}selected{% endif %}>Discharged</option>
+            <option value="Inactive" {% if patient.status=='Inactive' %}selected{% endif %}>Inactive</option>
+          </select>
+          <button type="submit" class="btn btn-sm btn-outline-primary">Update</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Info Grid -->
+    <div class="row g-2 mt-2">
+      {% for label, val in [
+        ('Medical History', patient.medical_history),
+        ('Allergies', patient.allergies),
+        ('Current Medications', patient.current_medications),
+        ('Emergency Contact', patient.emergency_contact ~ ' ' ~ (patient.emergency_phone or ''))
+      ] %}
+      {% if val and val.strip() %}
+      <div class="col-sm-6 col-lg-3">
+        <div class="p-2 rounded" style="background:#f8fafc;font-size:.8rem">
+          <span style="color:#64748b;font-weight:600">{{ label }}:</span><br>
+          <span>{{ val }}</span>
+        </div>
+      </div>
+      {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- Tabs -->
+<ul class="nav nav-tabs mb-3" id="ehrTabs">
+  <li class="nav-item"><a class="nav-link active" data-bs-toggle="tab" href="#tab-vitals">
+    <i class="fas fa-heartbeat me-1 text-danger"></i>Vitals & Risk</a></li>
+  <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab-records">
+    <i class="fas fa-file-medical me-1 text-primary"></i>Medical Records ({{ medical_records|length }})</a></li>
+  <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab-appointments">
+    <i class="fas fa-calendar me-1 text-success"></i>Appointments ({{ appointments|length }})</a></li>
+</ul>
+
+<div class="tab-content">
+
+  <!-- ── Vitals Tab ── -->
+  <div class="tab-pane fade show active" id="tab-vitals">
+    {% if session.role in ['admin','doctor','nurse'] %}
+    <div class="card mb-3">
+      <div class="card-header bg-white py-3">
+        <h6 class="mb-0"><i class="fas fa-plus me-2 text-success"></i>Record New Vitals</h6>
+      </div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('add_vitals', patient_id=patient.patient_id) }}">
+          <div class="row g-3">
+            <div class="col-sm-6 col-md-3">
+              <label class="form-label">Systolic BP (mmHg)</label>
+              <input type="number" name="systolic_bp" class="form-control" min="60" max="250" value="120" required/>
+            </div>
+            <div class="col-sm-6 col-md-3">
+              <label class="form-label">Diastolic BP (mmHg)</label>
+              <input type="number" name="diastolic_bp" class="form-control" min="40" max="150" value="80" required/>
+            </div>
+            <div class="col-sm-6 col-md-3">
+              <label class="form-label">Heart Rate (bpm)</label>
+              <input type="number" name="heart_rate" class="form-control" min="30" max="220" value="72" required/>
+            </div>
+            <div class="col-sm-6 col-md-3">
+              <label class="form-label">Temperature (°F)</label>
+              <input type="number" step="0.1" name="temperature" class="form-control" min="94" max="108" value="98.6" required/>
+            </div>
+            <div class="col-sm-6 col-md-3">
+              <label class="form-label">Oxygen Saturation (%)</label>
+              <input type="number" name="oxygen_saturation" class="form-control" min="70" max="100" value="98" required/>
+            </div>
+            <div class="col-sm-6 col-md-3">
+              <label class="form-label">Respiratory Rate</label>
+              <input type="number" name="respiratory_rate" class="form-control" min="8" max="40" value="16" required/>
+            </div>
+            <div class="col-sm-6 col-md-3">
+              <label class="form-label">BMI</label>
+              <input type="number" step="0.1" name="bmi" class="form-control" min="10" max="60" value="24.0" required/>
+            </div>
+            <div class="col-sm-6 col-md-3">
+              <label class="form-label">Blood Glucose (mg/dL)</label>
+              <input type="number" name="blood_glucose" class="form-control" min="40" max="600" value="100" required/>
+            </div>
+            <div class="col-12">
+              <button type="submit" class="btn btn-success">
+                <i class="fas fa-save me-1"></i>Record Vitals
+                {% if not false %}<small class="ms-2 opacity-75">(ML Risk Auto-Scored)</small>{% endif %}
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Vitals History -->
+    <div class="card">
+      <div class="card-header bg-white py-3">
+        <h6 class="mb-0"><i class="fas fa-history me-2"></i>Vitals History (Last 10)</h6>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead><tr>
+              <th>Date</th><th>BP</th><th>HR</th><th>Temp</th><th>SpO₂</th><th>RR</th><th>BMI</th><th>Glucose</th><th>ML Risk</th>
+            </tr></thead>
+            <tbody>
+            {% for v in vitals %}
+            <tr>
+              <td style="font-size:.82rem">{{ v.recorded_date }}</td>
+              <td>{{ v.systolic_bp }}/{{ v.diastolic_bp }}</td>
+              <td>{{ v.heart_rate }}</td>
+              <td>{{ v.temperature }}°F</td>
+              <td>{{ v.oxygen_saturation }}%</td>
+              <td>{{ v.respiratory_rate }}</td>
+              <td>{{ v.bmi }}</td>
+              <td>{{ v.blood_glucose }}</td>
+              <td>
+                {% if v.risk_category %}
+                <span class="badge badge-{{ v.risk_category|lower }}">
+                  {{ v.risk_category }}
+                  {% if v.risk_score %}({{ "%.0f"|format(v.risk_score*100) }}%){% endif %}
+                </span>
+                {% else %}—{% endif %}
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="9" class="text-center text-muted py-4">No vitals recorded yet.</td></tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Medical Records Tab ── -->
+  <div class="tab-pane fade" id="tab-records">
+    {% if session.role in ['admin','doctor'] %}
+    <div class="card mb-3">
+      <div class="card-header bg-white py-3">
+        <h6 class="mb-0"><i class="fas fa-plus me-2 text-success"></i>Add Medical Record</h6>
+      </div>
+      <div class="card-body">
+        <form method="POST">
+          <input type="hidden" name="action" value="add_record"/>
+          <div class="row g-3">
+            <div class="col-md-3">
+              <label class="form-label">Visit Date</label>
+              <input type="date" name="visit_date" class="form-control" value="{{ today }}" required/>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Diagnosis</label>
+              <input type="text" name="diagnosis" class="form-control" placeholder="Primary diagnosis" required/>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Treatment</label>
+              <input type="text" name="treatment" class="form-control" placeholder="Treatment plan"/>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Prescription</label>
+              <input type="text" name="prescription" class="form-control" placeholder="Medications prescribed"/>
+            </div>
+            <div class="col-12">
+              <label class="form-label">Clinical Notes</label>
+              <textarea name="notes" class="form-control" rows="2" placeholder="Additional observations..."></textarea>
+            </div>
+            <div class="col-12">
+              <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>Save Record</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="card">
+      <div class="card-body p-0">
+        {% for r in medical_records %}
+        <div class="p-3 border-bottom">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <div>
+              <span class="badge bg-primary me-2">{{ r.visit_date }}</span>
+              <strong>{{ r.diagnosis }}</strong>
+            </div>
+            <small class="text-muted">Dr. {{ r.doctor_name }}</small>
+          </div>
+          <div class="row g-2" style="font-size:.85rem">
+            {% if r.treatment %}<div class="col-sm-4"><span class="text-muted">Treatment:</span> {{ r.treatment }}</div>{% endif %}
+            {% if r.prescription %}<div class="col-sm-4"><span class="text-muted">Rx:</span> {{ r.prescription }}</div>{% endif %}
+            {% if r.notes %}<div class="col-sm-12 mt-1"><span class="text-muted">Notes:</span> {{ r.notes }}</div>{% endif %}
+          </div>
+        </div>
+        {% else %}
+        <div class="text-center text-muted py-5">No medical records yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Appointments Tab ── -->
+  <div class="tab-pane fade" id="tab-appointments">
+    <div class="card mb-3">
+      <div class="card-header bg-white py-3">
+        <h6 class="mb-0"><i class="fas fa-plus me-2 text-success"></i>Schedule Appointment</h6>
+      </div>
+      <div class="card-body">
+        <form method="POST">
+          <input type="hidden" name="action" value="schedule_appointment"/>
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="form-label">Doctor</label>
+              <input type="text" name="doctor_name" class="form-control"
+                     value="{{ session.full_name }}" required/>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Date</label>
+              <input type="date" name="appointment_date" class="form-control" value="{{ today }}" required/>
+            </div>
+            <div class="col-md-2">
+              <label class="form-label">Time</label>
+              <input type="time" name="appointment_time" class="form-control" value="10:00" required/>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Reason</label>
+              <input type="text" name="reason" class="form-control" placeholder="Reason for visit"/>
+            </div>
+            <div class="col-12">
+              <button type="submit" class="btn btn-success"><i class="fas fa-calendar-plus me-1"></i>Schedule</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead><tr><th>Date</th><th>Time</th><th>Doctor</th><th>Reason</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+            {% for a in appointments %}
+            <tr>
+              <td>{{ a.appointment_date }}</td>
+              <td>{{ a.appointment_time }}</td>
+              <td style="font-size:.83rem">{{ a.doctor_name }}</td>
+              <td style="font-size:.83rem">{{ a.reason }}</td>
+              <td><span class="badge badge-{{ a.status|lower }}">{{ a.status }}</span></td>
+              <td>
+                <form method="POST" action="{{ url_for('update_appointment', appt_id=a.id) }}" class="d-inline">
+                  <select name="status" class="form-select form-select-sm d-inline" style="width:auto;font-size:.75rem">
+                    <option value="Scheduled">Scheduled</option>
+                    <option value="Completed">Completed</option>
+                    <option value="Cancelled">Cancelled</option>
+                  </select>
+                  <button type="submit" class="btn btn-xs btn-outline-secondary ms-1" style="font-size:.72rem;padding:2px 6px">✓</button>
+                </form>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" class="text-center text-muted py-4">No appointments found.</td></tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

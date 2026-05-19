@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% block title %}Symptom Checker — Human Health Care System{% endblock %}
+{% block page_title %}<i class="fas fa-stethoscope me-2 text-primary"></i>Symptom Checker{% endblock %}
+
+{% block content %}
+<div class="alert alert-info d-flex align-items-center gap-2 mb-4" style="border-radius:10px;font-size:.88rem">
+  <i class="fas fa-info-circle"></i>
+  <span>This tool provides <strong>preliminary health guidance only</strong> and does not replace professional medical diagnosis. Always consult a qualified physician.</span>
+</div>
+
+<form method="POST" action="{{ url_for('symptom_checker') }}">
+  <div class="row g-4">
+    <!-- Left: Symptoms -->
+    <div class="col-lg-7">
+      <div class="card">
+        <div class="card-header bg-white py-3 d-flex justify-content-between">
+          <h6 class="mb-0"><i class="fas fa-list-check me-2 text-primary"></i>Select Your Symptoms</h6>
+          <span class="badge bg-primary" id="selectedCount">0 selected</span>
+        </div>
+        <div class="card-body">
+          {% for category, symptoms in symptom_categories.items() %}
+          <div class="mb-3">
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <span class="badge"
+                style="background:#e0e7ff;color:#3730a3;font-size:.75rem;font-weight:600">
+                {{ category }}
+              </span>
+            </div>
+            <div class="row g-2">
+              {% for s in symptoms %}
+              <div class="col-sm-6 col-md-4">
+                <label class="symptom-label d-flex align-items-center gap-2 p-2 rounded"
+                       style="cursor:pointer;border:1.5px solid #e2e8f0;font-size:.83rem;
+                              transition:all .15s;
+                              {% if s.severity=='high' %}border-left:3px solid #ef4444{% elif s.severity=='medium' %}border-left:3px solid #f59e0b{% else %}border-left:3px solid #22c55e{% endif %}">
+                  <input type="checkbox" name="symptoms" value="{{ s.key }}"
+                         {% if s.key in selected_symptoms %}checked{% endif %}
+                         class="symptom-cb" style="accent-color:#6C3BF5"/>
+                  {{ s.display }}
+                  {% if s.severity == 'high' %}
+                  <i class="fas fa-exclamation-circle text-danger ms-auto" style="font-size:.7rem" title="High severity"></i>
+                  {% endif %}
+                </label>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Patient Info + Actions -->
+    <div class="col-lg-5">
+      <div class="card mb-3">
+        <div class="card-header bg-white py-3">
+          <h6 class="mb-0"><i class="fas fa-user me-2 text-primary"></i>Patient Information (Optional)</h6>
+        </div>
+        <div class="card-body">
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label">Full Name</label>
+              <input type="text" name="patient_name" class="form-control"
+                     value="{{ patient_info.name }}" placeholder="Patient name"/>
+            </div>
+            <div class="col-6">
+              <label class="form-label">Age</label>
+              <input type="number" name="patient_age" class="form-control"
+                     value="{{ patient_info.age }}" placeholder="Age"/>
+            </div>
+            <div class="col-6">
+              <label class="form-label">Gender</label>
+              <select name="patient_gender" class="form-select">
+                <option value="">-- Select --</option>
+                <option value="Male" {% if patient_info.gender=='Male' %}selected{% endif %}>Male</option>
+                <option value="Female" {% if patient_info.gender=='Female' %}selected{% endif %}>Female</option>
+                <option value="Other" {% if patient_info.gender=='Other' %}selected{% endif %}>Other</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="d-grid gap-2 mb-3">
+        <button type="submit" class="btn btn-primary">
+          <i class="fas fa-search me-2"></i>Analyze Symptoms
+        </button>
+        <a href="{{ url_for('symptom_checker') }}" class="btn btn-outline-secondary">
+          <i class="fas fa-redo me-2"></i>Clear All
+        </a>
+      </div>
+
+      <!-- Results Panel -->
+      {% if result %}
+      {% set rc = {'Low':'#22c55e','Medium':'#f59e0b','High':'#ef4444'} %}
+      {% set rb = {'Low':'#f0fdf4','Medium':'#fefce8','High':'#fef2f2'} %}
+      <div class="card" style="border: 2px solid {{ rc[result.risk_level] }}">
+        <div class="card-header py-3" style="background: {{ rb[result.risk_level] }}">
+          <div class="d-flex align-items-center gap-2">
+            <span class="badge fs-6 px-3 py-2" style="background:{{ rc[result.risk_level] }}">
+              {{ result.risk_level }} Risk
+            </span>
+            {% if patient_info.name %}
+            <span class="fw-semibold">{{ patient_info.name }}</span>
+            {% endif %}
+          </div>
+        </div>
+        <div class="card-body">
+          <p style="font-size:.85rem">{{ result.urgency }}</p>
+
+          {% if result.likely_conditions %}
+          <div class="mb-3">
+            <div class="fw-semibold mb-2" style="font-size:.82rem;color:#374151">
+              <i class="fas fa-diagnoses me-1 text-primary"></i>Likely Conditions
+            </div>
+            {% for cond in result.likely_conditions %}
+            <span class="badge me-1 mb-1" style="background:#e0e7ff;color:#3730a3;font-size:.78rem">{{ cond }}</span>
+            {% endfor %}
+          </div>
+          {% endif %}
+
+          {% if result.suggested_medications %}
+          <div class="mb-3">
+            <div class="fw-semibold mb-2" style="font-size:.82rem;color:#374151">
+              <i class="fas fa-pills me-1 text-success"></i>Suggested Medications
+            </div>
+            {% for med in result.suggested_medications %}
+            <span class="badge me-1 mb-1" style="background:#dcfce7;color:#166534;font-size:.78rem">{{ med }}</span>
+            {% endfor %}
+            <p class="text-muted mt-1" style="font-size:.72rem">
+              * Consult a doctor before taking any medication.
+            </p>
+          </div>
+          {% endif %}
+
+          {% if result.recommended_labs %}
+          <div>
+            <div class="fw-semibold mb-2" style="font-size:.82rem;color:#374151">
+              <i class="fas fa-flask me-1 text-warning"></i>Recommended Lab Tests
+            </div>
+            {% for lab in result.recommended_labs %}
+            <span class="badge me-1 mb-1" style="background:#fef9c3;color:#854d0e;font-size:.78rem">{{ lab }}</span>
+            {% endfor %}
+          </div>
+          {% endif %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const cbs = document.querySelectorAll('.symptom-cb');
+const counter = document.getElementById('selectedCount');
+
+function updateCount() {
+  const n = document.querySelectorAll('.symptom-cb:checked').length;
+  counter.textContent = n + ' selected';
+  counter.className = 'badge ' + (n>0 ? 'bg-primary' : 'bg-secondary');
+}
+
+cbs.forEach(cb => {
+  cb.addEventListener('change', function() {
+    this.closest('label').style.background = this.checked ? '#f0f0ff' : '';
+    this.closest('label').style.borderColor = this.checked ? '#6C3BF5' : '';
+    updateCount();
+  });
+  // Set initial highlight
+  if (cb.checked) {
+    cb.closest('label').style.background = '#f0f0ff';
+    cb.closest('label').style.borderColor = '#6C3BF5';
+  }
+});
+updateCount();
+</script>
+{% endblock %}

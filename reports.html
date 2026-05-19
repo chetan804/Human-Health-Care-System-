@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Reports & Analytics — Human Health Care System{% endblock %}
+{% block page_title %}<i class="fas fa-chart-pie me-2 text-primary"></i>Reports & Analytics{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header bg-white py-3">
+        <h6 class="mb-0"><i class="fas fa-venus-mars me-2 text-primary"></i>Gender Distribution</h6>
+      </div>
+      <div class="card-body d-flex justify-content-center">
+        <canvas id="genderChart" width="280" height="280"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header bg-white py-3">
+        <h6 class="mb-0"><i class="fas fa-tint me-2 text-danger"></i>Blood Group Distribution</h6>
+      </div>
+      <div class="card-body">
+        <canvas id="bloodChart" width="400" height="280"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header bg-white py-3">
+        <h6 class="mb-0"><i class="fas fa-brain me-2 text-primary"></i>Patient Risk Distribution</h6>
+      </div>
+      <div class="card-body d-flex justify-content-center">
+        <canvas id="riskChart" width="280" height="280"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header bg-white py-3">
+        <h6 class="mb-0"><i class="fas fa-calendar-check me-2 text-success"></i>Appointment Status</h6>
+      </div>
+      <div class="card-body d-flex justify-content-center">
+        <canvas id="apptChart" width="280" height="280"></canvas>
+      </div>
+    </div>
+  </div>
+  {% if monthly_data %}
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header bg-white py-3">
+        <h6 class="mb-0"><i class="fas fa-chart-line me-2 text-primary"></i>Vitals Recorded (Last 6 Months)</h6>
+      </div>
+      <div class="card-body">
+        <canvas id="monthlyChart" height="100"></canvas>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const gD = {{ gender_data | tojson }};
+const bD = {{ blood_data | tojson }};
+const rD = {{ risk_data | tojson }};
+const aD = {{ appt_data | tojson }};
+const mD = {{ monthly_data | tojson }};
+
+Chart.defaults.font.family = "'Segoe UI', sans-serif";
+
+new Chart(document.getElementById('genderChart'), {
+  type: 'doughnut',
+  data: {
+    labels: gD.map(d=>d.gender||'Unknown'),
+    datasets: [{ data: gD.map(d=>d.cnt),
+      backgroundColor: ['#6C3BF5','#ec4899','#94a3b8'],
+      borderWidth:3, borderColor:'#fff' }]
+  },
+  options: { cutout:'65%', plugins:{ legend:{position:'bottom'} } }
+});
+
+new Chart(document.getElementById('bloodChart'), {
+  type: 'bar',
+  data: {
+    labels: bD.map(d=>d.blood_group),
+    datasets: [{ label:'Patients', data: bD.map(d=>d.cnt),
+      backgroundColor: '#6C3BF5', borderRadius:6 }]
+  },
+  options: { plugins:{ legend:{display:false} }, scales:{y:{beginAtZero:true}} }
+});
+
+new Chart(document.getElementById('riskChart'), {
+  type: 'pie',
+  data: {
+    labels: rD.map(d=>d.risk_category+' Risk'),
+    datasets: [{ data: rD.map(d=>d.cnt),
+      backgroundColor: ['#22c55e','#f59e0b','#ef4444'],
+      borderWidth:3, borderColor:'#fff' }]
+  },
+  options: { plugins:{ legend:{position:'bottom'} } }
+});
+
+new Chart(document.getElementById('apptChart'), {
+  type: 'doughnut',
+  data: {
+    labels: aD.map(d=>d.status),
+    datasets: [{ data: aD.map(d=>d.cnt),
+      backgroundColor: ['#3b82f6','#22c55e','#ef4444'],
+      borderWidth:3, borderColor:'#fff' }]
+  },
+  options: { cutout:'55%', plugins:{ legend:{position:'bottom'} } }
+});
+
+{% if monthly_data %}
+new Chart(document.getElementById('monthlyChart'), {
+  type: 'line',
+  data: {
+    labels: mD.map(d=>d.month),
+    datasets: [{
+      label: 'Vitals Recorded',
+      data: mD.map(d=>d.cnt),
+      borderColor: '#6C3BF5',
+      backgroundColor: 'rgba(108,59,245,.1)',
+      fill: true, tension: .4, pointRadius: 5
+    }]
+  },
+  options: { plugins:{ legend:{display:false} }, scales:{y:{beginAtZero:true}} }
+});
+{% endif %}
+</script>
+{% endblock %}
